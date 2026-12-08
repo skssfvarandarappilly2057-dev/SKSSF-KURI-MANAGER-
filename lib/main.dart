@@ -1,11 +1,12 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const KuriManagerApp());
+  runApp(const KuriApp());
 }
 
-class KuriManagerApp extends StatelessWidget {
-  const KuriManagerApp({super.key});
+class KuriApp extends StatelessWidget {
+  const KuriApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -16,122 +17,98 @@ class KuriManagerApp extends StatelessWidget {
         colorSchemeSeed: Colors.green,
         useMaterial3: true,
       ),
-      home: const KuriHomePage(),
+      home: const HomePage(),
     );
   }
 }
 
 class Kuri {
-  final String name;
-  final int amount;
-  final int members;
-  final int months;
+  String name;
+  int amount;
+  int months;
+  List<String> members = [];
+  List<String> winners = [];
 
   Kuri({
     required this.name,
     required this.amount,
-    required this.members,
     required this.months,
   });
 }
 
-class KuriHomePage extends StatefulWidget {
-  const KuriHomePage({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  State<KuriHomePage> createState() => _KuriHomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _KuriHomePageState extends State<KuriHomePage> {
-  bool isMalayalam = true;
-  final List<Kuri> kuris = [];
+class _HomePageState extends State<HomePage> {
+  bool malayalam = true;
+  List<Kuri> kuris = [];
 
-  String getText(String ml, String en) {
-    return isMalayalam ? ml : en;
-  }
+  String t(String ml, String en) => malayalam ? ml : en;
 
   void addKuri() {
-    final nameController = TextEditingController();
-    final amountController = TextEditingController();
-    final membersController = TextEditingController();
-    final monthsController = TextEditingController();
+    final name = TextEditingController();
+    final amount = TextEditingController();
+    final months = TextEditingController();
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(getText('പുതിയ കുറി', 'New Kuri')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: getText('കുറിയുടെ പേര്', 'Kuri Name'),
-                ),
+      builder: (ctx) => AlertDialog(
+        title: Text(t('പുതിയ കുറി', 'New Kuri')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              decoration: InputDecoration(
+                labelText: t('കുറിയുടെ പേര്', 'Kuri Name'),
               ),
-              TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: getText('തുക (₹)', 'Amount (₹)'),
-                ),
+            ),
+            TextField(
+              controller: amount,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: t('തുക', 'Amount'),
               ),
-              TextField(
-                controller: membersController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: getText('അംഗങ്ങളുടെ എണ്ണം', 'Number of Members'),
-                ),
+            ),
+            TextField(
+              controller: months,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: t('മാസങ്ങൾ', 'Months'),
               ),
-              TextField(
-                controller: monthsController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: getText('മാസങ്ങൾ', 'Duration in Months'),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(getText('റദ്ദാക്കുക', 'Cancel')),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('റദ്ദാക്കുക', 'Cancel')),
           ),
           ElevatedButton(
             onPressed: () {
-              final amount = int.tryParse(amountController.text);
-              final members = int.tryParse(membersController.text);
-              final months = int.tryParse(monthsController.text);
+              final a = int.tryParse(amount.text);
+              final m = int.tryParse(months.text);
 
-              if (nameController.text.trim().isEmpty ||
-                  amount == null || amount <= 0 ||
-                  members == null || members <= 0 ||
-                  months == null || months <= 0) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(getText(
-                      'ശരിയായ വിവരങ്ങൾ നൽകുക',
-                      'Please enter valid details',
-                    )),
-                  ),
-                );
+              if (name.text.trim().isEmpty ||
+                  a == null || a <= 0 ||
+                  m == null || m <= 0) {
                 return;
               }
 
               setState(() {
                 kuris.add(Kuri(
-                  name: nameController.text.trim(),
-                  amount: amount,
-                  members: members,
-                  months: months,
+                  name: name.text.trim(),
+                  amount: a,
+                  months: m,
                 ));
               });
-
-              Navigator.pop(context);
+              Navigator.pop(ctx);
             },
-            child: Text(getText('ചേർക്കുക', 'Add')),
+            child: Text(t('ചേർക്കുക', 'Add')),
           ),
         ],
       ),
@@ -151,12 +128,10 @@ class _KuriHomePageState extends State<KuriHomePage> {
         actions: [
           TextButton(
             onPressed: () {
-              setState(() {
-                isMalayalam = !isMalayalam;
-              });
+              setState(() => malayalam = !malayalam);
             },
             child: Text(
-              isMalayalam ? 'English' : 'മലയാളം',
+              malayalam ? 'English' : 'മലയാളം',
               style: const TextStyle(color: Colors.white),
             ),
           ),
@@ -168,53 +143,33 @@ class _KuriHomePageState extends State<KuriHomePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              getText('സ്വാഗതം', 'Welcome'),
+              t('സ്വാഗതം', 'Welcome'),
               style: const TextStyle(
-                fontSize: 26,
+                fontSize: 25,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              getText(
-                'നിങ്ങളുടെ കുറികൾ ഇവിടെ നിയന്ത്രിക്കാം',
-                'Manage all your Kuris here',
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  getText('എന്റെ കുറികൾ', 'My Kuris'),
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: addKuri,
-                  icon: const Icon(Icons.add),
-                  label: Text(getText('പുതിയ കുറി', 'New Kuri')),
-                ),
-              ],
+            Text(t('എന്റെ കുറികൾ', 'My Kuris')),
+            const SizedBox(height: 15),
+            ElevatedButton.icon(
+              onPressed: addKuri,
+              icon: const Icon(Icons.add),
+              label: Text(t('പുതിയ കുറി', 'Add New Kuri')),
             ),
             const SizedBox(height: 12),
             Expanded(
               child: kuris.isEmpty
                   ? Center(
                       child: Text(
-                        getText(
-                          'ഇതുവരെ കുറികൾ ചേർത്തിട്ടില്ല',
-                          'No Kuris added yet',
-                        ),
+                        t('കുറികൾ ചേർത്തിട്ടില്ല',
+                          'No Kuris Added Yet'),
                       ),
                     )
                   : ListView.builder(
                       itemCount: kuris.length,
-                      itemBuilder: (context, index) {
-                        final kuri = kuris[index];
-
+                      itemBuilder: (context, i) {
+                        final k = kuris[i];
                         return Card(
                           child: ListTile(
                             leading: const CircleAvatar(
@@ -225,22 +180,30 @@ class _KuriHomePageState extends State<KuriHomePage> {
                               ),
                             ),
                             title: Text(
-                              kuri.name,
+                              k.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             subtitle: Text(
-                              '₹${kuri.amount} | ${kuri.members} ${getText('അംഗങ്ങൾ', 'Members')} | ${kuri.months} ${getText('മാസം', 'Months')}',
+                              '₹${k.amount} | ${k.months} ${t('മാസം', 'Months')} | ${k.members.length} ${t('അംഗങ്ങൾ', 'Members')}',
                             ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () {
-                                setState(() {
-                                  kuris.removeAt(index);
-                                });
-                              },
+                            trailing: const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 18,
                             ),
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => KuriDetailsPage(
+                                    kuri: k,
+                                    malayalam: malayalam,
+                                  ),
+                                ),
+                              );
+                              setState(() {});
+                            },
                           ),
                         );
                       },
@@ -249,12 +212,290 @@ class _KuriHomePageState extends State<KuriHomePage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: addKuri,
+    );
+  }
+}
+
+class KuriDetailsPage extends StatefulWidget {
+  final Kuri kuri;
+  final bool malayalam;
+
+  const KuriDetailsPage({
+    super.key,
+    required this.kuri,
+    required this.malayalam,
+  });
+
+  @override
+  State<KuriDetailsPage> createState() => _KuriDetailsPageState();
+}
+
+class _KuriDetailsPageState extends State<KuriDetailsPage> {
+  String t(String ml, String en) =>
+      widget.malayalam ? ml : en;
+
+  void addMember() {
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('അംഗത്തെ ചേർക്കുക', 'Add Member')),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            labelText: t('അംഗത്തിന്റെ പേര്', 'Member Name'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('റദ്ദാക്കുക', 'Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final name = controller.text.trim();
+              if (name.isEmpty) return;
+
+              if (widget.kuri.members.contains(name)) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(t(
+                      'ഈ അംഗം നേരത്തെ ചേർത്തിട്ടുണ്ട്',
+                      'Member already exists',
+                    )),
+                  ),
+                );
+                return;
+              }
+
+              setState(() {
+                widget.kuri.members.add(name);
+              });
+              Navigator.pop(ctx);
+            },
+            child: Text(t('ചേർക്കുക', 'Add')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void drawWinner({required bool manual}) {
+    final k = widget.kuri;
+
+    if (k.members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t(
+            'ആദ്യം അംഗങ്ങളെ ചേർക്കുക',
+            'Please add members first',
+          )),
+        ),
+      );
+      return;
+    }
+
+    final candidates = k.members
+        .where((name) => !k.winners.contains(name))
+        .toList();
+
+    if (candidates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t(
+            'എല്ലാ അംഗങ്ങളും വിജയിച്ചിട്ടുണ്ട്',
+            'All members have already won',
+          )),
+        ),
+      );
+      return;
+    }
+
+    if (manual) {
+      String selected = candidates.first;
+
+      showDialog(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, updateDialog) => AlertDialog(
+            title: Text(t(
+              'വിജയിയെ തിരഞ്ഞെടുക്കുക',
+              'Select Winner',
+            )),
+            content: DropdownButton<String>(
+              isExpanded: true,
+              value: selected,
+              items: candidates.map((name) {
+                return DropdownMenuItem(
+                  value: name,
+                  child: Text(name),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  updateDialog(() => selected = value);
+                }
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(t('റദ്ദാക്കുക', 'Cancel')),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  confirmWinner(selected, 'Manual');
+                },
+                child: Text(t(
+                  'വിജയിയായി ഉറപ്പിക്കുക',
+                  'Confirm Winner',
+                )),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      final selected =
+          candidates[Random().nextInt(candidates.length)];
+
+      confirmWinner(selected, 'Automatic');
+    }
+  }
+
+  void confirmWinner(String name, String method) {
+    final k = widget.kuri;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('വിജയി', 'Winner')),
+        content: Text(
+          '${t('തിരഞ്ഞെടുത്ത അംഗം', 'Selected Member')}: $name\n'
+          '${t('രീതി', 'Method')}: $method',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('റദ്ദാക്കുക', 'Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                k.winners.add(name);
+              });
+              Navigator.pop(ctx);
+            },
+            child: Text(t('സ്ഥിരീകരിക്കുക', 'Confirm')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = widget.kuri;
+
+    return Scaffold(
+      appBar: AppBar(
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: Text(getText('കുറി ചേർക്കുക', 'Add Kuri')),
+        title: Text(k.name),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '₹${k.amount}',
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
+            Text(
+              '${k.members.length} ${t('അംഗങ്ങൾ', 'Members')}',
+            ),
+            const SizedBox(height: 15),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: addMember,
+                  icon: const Icon(Icons.person_add),
+                  label: Text(t('അംഗത്തെ ചേർക്കുക', 'Add Member')),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => drawWinner(manual: false),
+                  icon: const Icon(Icons.shuffle),
+                  label: Text(t('ഓട്ടോ നറുക്ക്', 'Automatic Draw')),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => drawWinner(manual: true),
+                  icon: const Icon(Icons.person_search),
+                  label: Text(t('മാനുവൽ നറുക്ക്', 'Manual Selection')),
+                ),
+              ],
+            ),
+            const Divider(height: 30),
+            Text(
+              t('അംഗങ്ങളുടെ പട്ടിക', 'Members List'),
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                children: k.members.map((name) {
+                  final won = k.winners.contains(name);
+                  return ListTile(
+                    leading: Icon(
+                      won ? Icons.emoji_events : Icons.person,
+                      color: won ? Colors.orange : Colors.green,
+                    ),
+                    title: Text(name),
+                    subtitle: won
+                        ? Text(t('വിജയിച്ചു', 'Winner'))
+                        : null,
+                  );
+                }).toList(),
+              ),
+            ),
+            Text(
+              t('വിജയികളുടെ ചരിത്രം', 'Winner History'),
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (k.winners.isEmpty)
+              Text(t(
+                'വിജയികൾ ഇതുവരെ ഇല്ല',
+                'No winners yet',
+              )),
+            ...k.winners.asMap().entries.map((entry) {
+              return ListTile(
+                dense: true,
+                leading: const Icon(
+                  Icons.emoji_events,
+                  color: Colors.orange,
+                ),
+                title: Text(entry.value),
+                subtitle: Text(
+                  '${t('നറുക്ക്', 'Draw')} ${entry.key + 1}',
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
