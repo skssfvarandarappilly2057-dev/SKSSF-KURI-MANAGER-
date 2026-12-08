@@ -440,7 +440,7 @@ class _DetailsPageState extends State<DetailsPage> {
     if (confirm != true || !mounted) return;
 
     setState(() {
-      k.winners.add(winner);
+      k.winners.add(winner!);
       k.balance -= k.payout;
       k.history.add(
         '${months[selectedMonth]} - വിജയി: $winner | '
