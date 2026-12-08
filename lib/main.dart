@@ -1,12 +1,117 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const KuriApp());
 }
 
-class KuriApp extends StatelessWidget {
+const months = [
+  'നവംബർ', 'ഡിസംബർ', 'ജനുവരി', 'ഫെബ്രുവരി',
+  'മാർച്ച്', 'ഏപ്രിൽ', 'മെയ്', 'ജൂൺ',
+  'ജൂലൈ', 'ഓഗസ്റ്റ്', 'സെപ്റ്റംബർ'
+];
+
+class Kuri {
+  String name;
+  int amount;
+  int target;
+  int balance;
+  List<String> members;
+  List<String> winners;
+  List<int> schedule;
+
+  Kuri({
+    required this.name,
+    required this.amount,
+    required this.target,
+    this.balance = 0,
+    List<String>? members,
+    List<String>? winners,
+    List<int>? schedule,
+  })  : members = members ?? [],
+        winners = winners ?? [],
+        schedule = schedule ?? List.filled(11, 0);
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'amount': amount,
+    'target': target,
+    'balance': balance,
+    'members': members,
+    'winners': winners,
+    'schedule': schedule,
+  };
+
+  factory Kuri.fromJson(Map<String, dynamic> j) => Kuri(
+    name: j['name'],
+    amount: j['amount'],
+    target: j['target'],
+    balance: j['balance'] ?? 0,
+    members: List<String>.from(j['members']),
+    winners: List<String>.from(j['winners']),
+    schedule: List<int>.from(j['schedule']),
+  );
+}
+
+class KuriApp extends StatefulWidget {
   const KuriApp({super.key});
+
+  @override
+  State<KuriApp> createState() => _KuriAppState();
+}
+
+class _KuriAppState extends State<KuriApp> {
+  List<Kuri> kuris = [];
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadData();
+  }
+
+  Future<void> loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = prefs.getString('skssf_kuris');
+
+    if (data != null) {
+      final list = jsonDecode(data) as List;
+      kuris = list.map((e) => Kuri.fromJson(e)).toList();
+    } else {
+      kuris = [
+        Kuri(
+          name: '2000 രൂപ കുറി',
+          amount: 2000,
+          target: 27,
+          balance: 72000,
+          schedule: [0, 4, 3, 2, 2, 3, 2, 2, 3, 2, 4],
+        ),
+        Kuri(
+          name: '3000 രൂപ കുറി',
+          amount: 3000,
+          target: 36,
+        ),
+        Kuri(
+          name: '5000 രൂപ കുറി',
+          amount: 5000,
+          target: 28,
+        ),
+      ];
+      await saveData();
+    }
+
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'skssf_kuris',
+      jsonEncode(kuris.map((k) => k.toJson()).toList()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,378 +122,270 @@ class KuriApp extends StatelessWidget {
         colorSchemeSeed: Colors.green,
         useMaterial3: true,
       ),
-      home: const HomePage(),
-    );
-  }
-}
-
-class Kuri {
-  String name;
-  int amount;
-  int months;
-  List<String> members = [];
-  List<String> winners = [];
-
-  Kuri({
-    required this.name,
-    required this.amount,
-    required this.months,
-  });
-}
-
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  bool malayalam = true;
-  List<Kuri> kuris = [];
-
-  String t(String ml, String en) => malayalam ? ml : en;
-
-  void addKuri() {
-    final name = TextEditingController();
-    final amount = TextEditingController();
-    final months = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t('പുതിയ കുറി', 'New Kuri')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              decoration: InputDecoration(
-                labelText: t('കുറിയുടെ പേര്', 'Kuri Name'),
-              ),
-            ),
-            TextField(
-              controller: amount,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: t('തുക', 'Amount'),
-              ),
-            ),
-            TextField(
-              controller: months,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: t('മാസങ്ങൾ', 'Months'),
-              ),
-            ),
-          ],
+      home: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'SKSSF KURI MANAGER',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.green,
+          foregroundColor: Colors.white,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t('റദ്ദാക്കുക', 'Cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final a = int.tryParse(amount.text);
-              final m = int.tryParse(months.text);
-
-              if (name.text.trim().isEmpty ||
-                  a == null || a <= 0 ||
-                  m == null || m <= 0) {
-                return;
-              }
-
-              setState(() {
-                kuris.add(Kuri(
-                  name: name.text.trim(),
-                  amount: a,
-                  months: m,
-                ));
-              });
-              Navigator.pop(ctx);
-            },
-            child: Text(t('ചേർക്കുക', 'Add')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-        title: const Text(
-          'SKSSF KURI MANAGER',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              setState(() => malayalam = !malayalam);
-            },
-            child: Text(
-              malayalam ? 'English' : 'മലയാളം',
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              t('സ്വാഗതം', 'Welcome'),
-              style: const TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(t('എന്റെ കുറികൾ', 'My Kuris')),
-            const SizedBox(height: 15),
-            ElevatedButton.icon(
-              onPressed: addKuri,
-              icon: const Icon(Icons.add),
-              label: Text(t('പുതിയ കുറി', 'Add New Kuri')),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: kuris.isEmpty
-                  ? Center(
-                      child: Text(
-                        t('കുറികൾ ചേർത്തിട്ടില്ല',
-                          'No Kuris Added Yet'),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const Text(
+                    'എന്റെ കുറികൾ',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  ...kuris.map((k) => Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Colors.green,
+                        child: Icon(
+                          Icons.account_balance_wallet,
+                          color: Colors.white,
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      itemCount: kuris.length,
-                      itemBuilder: (context, i) {
-                        final k = kuris[i];
-                        return Card(
-                          child: ListTile(
-                            leading: const CircleAvatar(
-                              backgroundColor: Colors.green,
-                              child: Icon(
-                                Icons.account_balance_wallet,
-                                color: Colors.white,
-                              ),
+                      title: Text(
+                        k.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '₹${k.amount} | ${k.members.length}/${k.target} അംഗങ്ങൾ | ${k.winners.length} വിജയികൾ',
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DetailsPage(
+                              kuri: k,
+                              save: saveData,
                             ),
-                            title: Text(
-                              k.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '₹${k.amount} | ${k.months} ${t('മാസം', 'Months')} | ${k.members.length} ${t('അംഗങ്ങൾ', 'Members')}',
-                            ),
-                            trailing: const Icon(
-                              Icons.arrow_forward_ios,
-                              size: 18,
-                            ),
-                            onTap: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => KuriDetailsPage(
-                                    kuri: k,
-                                    malayalam: malayalam,
-                                  ),
-                                ),
-                              );
-                              setState(() {});
-                            },
                           ),
                         );
+                        setState(() {});
                       },
                     ),
-            ),
-          ],
-        ),
+                  )),
+                ],
+              ),
       ),
     );
   }
 }
 
-class KuriDetailsPage extends StatefulWidget {
+class DetailsPage extends StatefulWidget {
   final Kuri kuri;
-  final bool malayalam;
+  final Future<void> Function() save;
 
-  const KuriDetailsPage({
+  const DetailsPage({
     super.key,
     required this.kuri,
-    required this.malayalam,
+    required this.save,
   });
 
   @override
-  State<KuriDetailsPage> createState() => _KuriDetailsPageState();
+  State<DetailsPage> createState() => _DetailsPageState();
 }
 
-class _KuriDetailsPageState extends State<KuriDetailsPage> {
-  String t(String ml, String en) =>
-      widget.malayalam ? ml : en;
+class _DetailsPageState extends State<DetailsPage> {
+  int selectedMonth = 0;
 
-  void addMember() {
-    final controller = TextEditingController();
+  Kuri get k => widget.kuri;
 
-    showDialog(
+  Future<void> addMember() async {
+    final c = TextEditingController();
+
+    await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(t('അംഗത്തെ ചേർക്കുക', 'Add Member')),
+        title: const Text('അംഗത്തെ ചേർക്കുക'),
         content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: t('അംഗത്തിന്റെ പേര്', 'Member Name'),
+          controller: c,
+          decoration: const InputDecoration(
+            labelText: 'അംഗത്തിന്റെ പേര്',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(t('റദ്ദാക്കുക', 'Cancel')),
+            child: const Text('റദ്ദാക്കുക'),
           ),
           ElevatedButton(
-            onPressed: () {
-              final name = controller.text.trim();
-              if (name.isEmpty) return;
+            onPressed: () async {
+              final name = c.text.trim();
 
-              if (widget.kuri.members.contains(name)) {
+              if (name.isEmpty) return;
+              if (k.members.contains(name)) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(t(
-                      'ഈ അംഗം നേരത്തെ ചേർത്തിട്ടുണ്ട്',
-                      'Member already exists',
-                    )),
+                  const SnackBar(
+                    content: Text('ഈ അംഗം നേരത്തെ ചേർത്തിട്ടുണ്ട്'),
+                  ),
+                );
+                return;
+              }
+              if (k.members.length >= k.target) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('അംഗങ്ങളുടെ എണ്ണം പൂർത്തിയായി'),
                   ),
                 );
                 return;
               }
 
-              setState(() {
-                widget.kuri.members.add(name);
-              });
-              Navigator.pop(ctx);
+              setState(() => k.members.add(name));
+              await widget.save();
+              if (ctx.mounted) Navigator.pop(ctx);
             },
-            child: Text(t('ചേർക്കുക', 'Add')),
+            child: const Text('ചേർക്കുക'),
           ),
         ],
       ),
     );
   }
 
-  void drawWinner({required bool manual}) {
-    final k = widget.kuri;
+  Future<void> editSchedule() async {
+    final c = TextEditingController(
+      text: k.schedule[selectedMonth].toString(),
+    );
 
-    if (k.members.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t(
-            'ആദ്യം അംഗങ്ങളെ ചേർക്കുക',
-            'Please add members first',
-          )),
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${months[selectedMonth]} - നറുക്കുകൾ'),
+        content: TextField(
+          controller: c,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'നറുക്കുകളുടെ എണ്ണം',
+          ),
         ),
-      );
-      return;
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('റദ്ദാക്കുക'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final value = int.tryParse(c.text);
+              if (value == null || value < 0) return;
 
+              final total = k.schedule.fold<int>(0, (a, b) => a + b)
+                  - k.schedule[selectedMonth] + value;
+
+              if (total > k.target) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('ആകെ നറുക്കുകൾ അംഗങ്ങളുടെ എണ്ണത്തേക്കാൾ കൂടുതലാണ്'),
+                  ),
+                );
+                return;
+              }
+
+              setState(() => k.schedule[selectedMonth] = value);
+              await widget.save();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('സേവ്'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> drawWinner({required bool manual}) async {
     final candidates = k.members
-        .where((name) => !k.winners.contains(name))
+        .where((m) => !k.winners.contains(m))
         .toList();
 
     if (candidates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t(
-            'എല്ലാ അംഗങ്ങളും വിജയിച്ചിട്ടുണ്ട്',
-            'All members have already won',
-          )),
-        ),
+        const SnackBar(content: Text('വിജയിക്കാൻ അംഗങ്ങൾ ബാക്കിയില്ല')),
       );
       return;
     }
 
-    if (manual) {
-      String selected = candidates.first;
+    if (k.winners.length >= k.target) return;
 
-      showDialog(
+    final monthLimit = k.schedule[selectedMonth];
+    final monthWon = k.winners.length -
+        k.schedule.take(selectedMonth).fold<int>(0, (a, b) => a + b);
+
+    if (monthWon >= monthLimit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ഈ മാസത്തെ നറുക്കുകൾ പൂർത്തിയായി')),
+      );
+      return;
+    }
+
+    String? selected;
+
+    if (manual) {
+      selected = candidates.first;
+
+      selected = await showDialog<String>(
         context: context,
         builder: (ctx) => StatefulBuilder(
-          builder: (ctx, updateDialog) => AlertDialog(
-            title: Text(t(
-              'വിജയിയെ തിരഞ്ഞെടുക്കുക',
-              'Select Winner',
-            )),
+          builder: (ctx, update) => AlertDialog(
+            title: const Text('വിജയിയെ തിരഞ്ഞെടുക്കുക'),
             content: DropdownButton<String>(
               isExpanded: true,
               value: selected,
-              items: candidates.map((name) {
-                return DropdownMenuItem(
-                  value: name,
-                  child: Text(name),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  updateDialog(() => selected = value);
-                }
-              },
+              items: candidates.map((m) => DropdownMenuItem(
+                value: m,
+                child: Text(m),
+              )).toList(),
+              onChanged: (v) => update(() => selected = v),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: Text(t('റദ്ദാക്കുക', 'Cancel')),
+                child: const Text('റദ്ദാക്കുക'),
               ),
               ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  confirmWinner(selected, 'Manual');
-                },
-                child: Text(t(
-                  'വിജയിയായി ഉറപ്പിക്കുക',
-                  'Confirm Winner',
-                )),
+                onPressed: () => Navigator.pop(ctx, selected),
+                child: const Text('തിരഞ്ഞെടുക്കുക'),
               ),
             ],
           ),
         ),
       );
     } else {
-      final selected =
-          candidates[Random().nextInt(candidates.length)];
-
-      confirmWinner(selected, 'Automatic');
+      selected = candidates[Random().nextInt(candidates.length)];
     }
-  }
 
-  void confirmWinner(String name, String method) {
-    final k = widget.kuri;
+    if (selected == null || !mounted) return;
+
+    setState(() => k.winners.add(selected!));
+    await widget.save();
+
+    if (!mounted) return;
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(t('വിജയി', 'Winner')),
+        title: const Text('വിജയി! 🎉'),
         content: Text(
-          '${t('തിരഞ്ഞെടുത്ത അംഗം', 'Selected Member')}: $name\n'
-          '${t('രീതി', 'Method')}: $method',
+          '${months[selectedMonth]}\n\n$selected',
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t('റദ്ദാക്കുക', 'Cancel')),
-          ),
           ElevatedButton(
-            onPressed: () {
-              setState(() {
-                k.winners.add(name);
-              });
-              Navigator.pop(ctx);
-            },
-            child: Text(t('സ്ഥിരീകരിക്കുക', 'Confirm')),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('ശരി'),
           ),
         ],
       ),
@@ -397,105 +394,115 @@ class _KuriDetailsPageState extends State<KuriDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final k = widget.kuri;
+    final total = k.schedule.fold<int>(0, (a, b) => a + b);
 
     return Scaffold(
       appBar: AppBar(
+        title: Text(k.name),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
-        title: Text(k.name),
       ),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '₹${k.amount}',
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
+        children: [
+          Text(
+            '₹${k.amount}',
+            style: const TextStyle(
+              fontSize: 28,
+              color: Colors.green,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text('അംഗങ്ങൾ: ${k.members.length}/${k.target}'),
+          Text('വിജയികൾ: ${k.winners.length}/${k.target}'),
+          Text('ആകെ നറുക്കുകൾ: $total/${k.target}'),
+          Text('ആരംഭ ഫണ്ട് ബാലൻസ്: ₹${k.balance}'),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: addMember,
+            icon: const Icon(Icons.person_add),
+            label: const Text('അംഗത്തെ ചേർക്കുക'),
+          ),
+          const Divider(height: 30),
+          const Text(
+            'മാസത്തെ നറുക്കെടുപ്പ്',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          DropdownButton<int>(
+            isExpanded: true,
+            value: selectedMonth,
+            items: List.generate(11, (i) => DropdownMenuItem(
+              value: i,
+              child: Text(months[i]),
+            )),
+            onChanged: (v) {
+              if (v != null) setState(() => selectedMonth = v);
+            },
+          ),
+          Text('ഈ മാസത്തെ നറുക്കുകൾ: ${k.schedule[selectedMonth]}'),
+          ElevatedButton.icon(
+            onPressed: editSchedule,
+            icon: const Icon(Icons.edit),
+            label: const Text('മാസത്തെ നറുക്ക് എണ്ണം മാറ്റുക'),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => drawWinner(manual: false),
+                icon: const Icon(Icons.shuffle),
+                label: const Text('ഓട്ടോ നറുക്ക്'),
               ),
-            ),
-            Text(
-              '${k.members.length} ${t('അംഗങ്ങൾ', 'Members')}',
-            ),
-            const SizedBox(height: 15),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: addMember,
-                  icon: const Icon(Icons.person_add),
-                  label: Text(t('അംഗത്തെ ചേർക്കുക', 'Add Member')),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () => drawWinner(manual: false),
-                  icon: const Icon(Icons.shuffle),
-                  label: Text(t('ഓട്ടോ നറുക്ക്', 'Automatic Draw')),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () => drawWinner(manual: true),
-                  icon: const Icon(Icons.person_search),
-                  label: Text(t('മാനുവൽ നറുക്ക്', 'Manual Selection')),
-                ),
-              ],
-            ),
-            const Divider(height: 30),
-            Text(
-              t('അംഗങ്ങളുടെ പട്ടിക', 'Members List'),
-              style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
+              ElevatedButton.icon(
+                onPressed: () => drawWinner(manual: true),
+                icon: const Icon(Icons.person_search),
+                label: const Text('മാനുവൽ നറുക്ക്'),
               ),
+            ],
+          ),
+          const Divider(height: 30),
+          const Text(
+            'അംഗങ്ങളുടെ പട്ടിക',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
             ),
-            Expanded(
-              child: ListView(
-                children: k.members.map((name) {
-                  final won = k.winners.contains(name);
-                  return ListTile(
-                    leading: Icon(
-                      won ? Icons.emoji_events : Icons.person,
-                      color: won ? Colors.orange : Colors.green,
-                    ),
-                    title: Text(name),
-                    subtitle: won
-                        ? Text(t('വിജയിച്ചു', 'Winner'))
-                        : null,
-                  );
-                }).toList(),
-              ),
+          ),
+          ...k.members.map((m) => ListTile(
+            leading: Icon(
+              k.winners.contains(m)
+                  ? Icons.emoji_events
+                  : Icons.person,
+              color: k.winners.contains(m)
+                  ? Colors.orange
+                  : Colors.green,
             ),
-            Text(
-              t('വിജയികളുടെ ചരിത്രം', 'Winner History'),
-              style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+            title: Text(m),
+            subtitle: Text(
+              k.winners.contains(m) ? 'വിജയിച്ചു' : 'വിജയിച്ചിട്ടില്ല',
             ),
-            const SizedBox(height: 8),
-            if (k.winners.isEmpty)
-              Text(t(
-                'വിജയികൾ ഇതുവരെ ഇല്ല',
-                'No winners yet',
-              )),
-            ...k.winners.asMap().entries.map((entry) {
-              return ListTile(
-                dense: true,
-                leading: const Icon(
-                  Icons.emoji_events,
-                  color: Colors.orange,
-                ),
-                title: Text(entry.value),
-                subtitle: Text(
-                  '${t('നറുക്ക്', 'Draw')} ${entry.key + 1}',
-                ),
-              );
-            }),
-          ],
-        ),
+          )),
+          const Divider(height: 25),
+          const Text(
+            'വിജയികളുടെ ചരിത്രം',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          ...k.winners.asMap().entries.map((e) => ListTile(
+            leading: const Icon(
+              Icons.emoji_events,
+              color: Colors.orange,
+            ),
+            title: Text(e.value),
+            subtitle: Text('നറുക്ക് ${e.key + 1}'),
+          )),
+        ],
       ),
     );
   }
