@@ -1,4 +1,5 @@
-name: Build Kuri Manager APK
+
+name: Build SKSSF KURI MANAGER APK
 
 on:
   workflow_dispatch:
@@ -11,22 +12,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-
-      - name: Create Android project files
-        run: flutter create --platforms=android .
 
       - name: Install dependencies
         run: flutter pub get
@@ -37,5 +29,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kuri-Manager-APK
+          name: SKSSF-KURI-MANAGER
           path: build/app/outputs/flutter-apk/app-release.apk
