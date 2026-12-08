@@ -177,26 +177,16 @@ class _KuriAppState extends State<KuriApp> {
                       ),
                       isThreeLine: true,
                       trailing: const Icon(Icons.arrow_forward_ios),
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => DetailsPage(
-                              kuri: k,
-                              save: saveData,
-                            ),
-                          ),
-                        );
-                        setState(() {});
-                      },
-                    ),
-                  )),
-                ],
-              ),
+                      onTap: () {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (context) => DetailsPage(
+        kuri: k,
+        save: saveData,
       ),
-    );
-  }
-}
+    ),
+  );
+},
 
 class DetailsPage extends StatefulWidget {
   final Kuri kuri;
