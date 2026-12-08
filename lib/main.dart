@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const KuriApp());
 }
 
@@ -56,7 +57,7 @@ class Kuri {
       target: (j['target'] as num?)?.toInt() ?? 0,
       payout: (j['payout'] as num?)?.toInt() ??
           (amount == 2000 ? 21000 :
-           amount == 3000 ? 32000 : amount),
+           amount == 3000 ? 32000 : 50000),
       balance: (j['balance'] as num?)?.toInt() ?? 0,
       members: List<String>.from(j['members'] ?? []),
       winners: List<String>.from(j['winners'] ?? []),
@@ -83,37 +84,44 @@ class _KuriAppState extends State<KuriApp> {
   }
 
   Future<void> loadData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('skssf_kuris');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final data = prefs.getString('skssf_kuris');
 
-    if (data != null) {
-      final list = jsonDecode(data) as List;
-      kuris = list.map((e) => Kuri.fromJson(e)).toList();
-    } else {
-      kuris = [
-        Kuri(
-          name: '2000 രൂപ കുറി',
-          amount: 2000,
-          target: 27,
-          payout: 21000,
-        ),
-        Kuri(
-          name: '3000 രൂപ കുറി',
-          amount: 3000,
-          target: 34,
-          payout: 32000,
-        ),
-        Kuri(
-          name: '5000 രൂപ കുറി',
-          amount: 5000,
-          target: 28,
-          payout: 50000,
-        ),
-      ];
-      await saveData();
+      if (data != null) {
+        final list = jsonDecode(data) as List;
+        kuris = list.map((e) => Kuri.fromJson(e)).toList();
+      } else {
+        kuris = [
+          Kuri(
+            name: '2000 രൂപ കുറി',
+            amount: 2000,
+            target: 27,
+            payout: 21000,
+            balance: 72000,
+          ),
+          Kuri(
+            name: '3000 രൂപ കുറി',
+            amount: 3000,
+            target: 34,
+            payout: 32000,
+          ),
+          Kuri(
+            name: '5000 രൂപ കുറി',
+            amount: 5000,
+            target: 28,
+            payout: 50000,
+          ),
+        ];
+        await saveData();
+      }
+    } catch (e) {
+      debugPrint('Data loading error: $e');
     }
 
-    if (mounted) setState(() => loading = false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   Future<void> saveData() async {
@@ -122,6 +130,19 @@ class _KuriAppState extends State<KuriApp> {
       'skssf_kuris',
       jsonEncode(kuris.map((k) => k.toJson()).toList()),
     );
+  }
+
+  void openKuri(Kuri k) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => DetailsPage(
+          kuri: k,
+          save: saveData,
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -144,49 +165,83 @@ class _KuriAppState extends State<KuriApp> {
         ),
         body: loading
             ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  const Text(
-                    'എന്റെ കുറികൾ',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  ...kuris.map((k) => Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: Colors.green,
-                        child: Icon(
-                          Icons.account_balance_wallet,
-                          color: Colors.white,
-                        ),
-                      ),
-                      title: Text(
-                        k.name,
-                        style: const TextStyle(
+            : kuris.isEmpty
+                ? const Center(child: Text('കുറികൾ ലഭ്യമല്ല'))
+                : ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      const Text(
+                        'എന്റെ കുറികൾ',
+                        style: TextStyle(
+                          fontSize: 24,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      subtitle: Text(
-                        '₹${k.amount} | ${k.members.length} അംഗങ്ങൾ | '
-                        '${k.winners.length} വിജയികൾ\n'
-                        'ഫണ്ട്: ₹${k.balance}',
-                      ),
-                      isThreeLine: true,
-                      trailing: const Icon(Icons.arrow_forward_ios),
-                      onTap: () {
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (context) => DetailsPage(
-        kuri: k,
-        save: saveData,
+                      const SizedBox(height: 15),
+
+                      ...kuris.map((k) => Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => openKuri(k),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                const CircleAvatar(
+                                  radius: 25,
+                                  backgroundColor: Colors.green,
+                                  child: Icon(
+                                    Icons.account_balance_wallet,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        k.name,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Text('തുക: ₹${k.amount}'),
+                                      Text(
+                                        'അംഗങ്ങൾ: ${k.members.length}',
+                                      ),
+                                      Text(
+                                        'വിജയികൾ: ${k.winners.length}',
+                                      ),
+                                      Text(
+                                        'ഫണ്ട്: ₹${k.balance}',
+                                        style: const TextStyle(
+                                          color: Colors.green,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.arrow_forward_ios,
+                                  color: Colors.green,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )),
+                    ],
+                  ),
       ),
-    ),
-  );
-},
+    );
+  }
+}
 
 class DetailsPage extends StatefulWidget {
   final Kuri kuri;
@@ -207,6 +262,12 @@ class _DetailsPageState extends State<DetailsPage> {
 
   Kuri get k => widget.kuri;
 
+  void message(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
   Future<void> addMember() async {
     final c = TextEditingController();
 
@@ -216,6 +277,7 @@ class _DetailsPageState extends State<DetailsPage> {
         title: const Text('അംഗത്തെ ചേർക്കുക'),
         content: TextField(
           controller: c,
+          autofocus: true,
           decoration: const InputDecoration(
             labelText: 'അംഗത്തിന്റെ പേര്',
           ),
@@ -232,11 +294,7 @@ class _DetailsPageState extends State<DetailsPage> {
               if (name.isEmpty) return;
 
               if (k.members.contains(name)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('ഈ അംഗം നേരത്തെ ചേർത്തിട്ടുണ്ട്'),
-                  ),
-                );
+                message('ഈ അംഗം നേരത്തെ ചേർത്തിട്ടുണ്ട്');
                 return;
               }
 
@@ -278,12 +336,16 @@ class _DetailsPageState extends State<DetailsPage> {
             onPressed: () async {
               final value = int.tryParse(c.text);
 
-              if (value == null || value <= 0) return;
+              if (value == null || value <= 0) {
+                message('ശരിയായ തുക നൽകുക');
+                return;
+              }
 
               setState(() {
                 k.balance += value;
                 k.history.add(
-                  '${months[selectedMonth]} - ഫണ്ട് ചേർത്തു: ₹$value',
+                  '${months[selectedMonth]} - '
+                  'ഫണ്ട് ചേർത്തു: ₹$value',
                 );
               });
 
@@ -301,7 +363,9 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   Future<void> changePayout() async {
-    final c = TextEditingController(text: k.payout.toString());
+    final c = TextEditingController(
+      text: k.payout.toString(),
+    );
 
     await showDialog(
       context: context,
@@ -345,22 +409,14 @@ class _DetailsPageState extends State<DetailsPage> {
         .toList();
 
     if (candidates.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('വിജയിക്കാൻ അംഗങ്ങൾ ബാക്കിയില്ല'),
-        ),
-      );
+      message('വിജയിക്കാൻ അംഗങ്ങൾ ബാക്കിയില്ല');
       return;
     }
 
     if (k.balance < k.payout) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'ഫണ്ട് തികഞ്ഞിട്ടില്ല. ആവശ്യം ₹${k.payout}, '
-            'നിലവിലുള്ളത് ₹${k.balance}',
-          ),
-        ),
+      message(
+        'ഫണ്ട് തികഞ്ഞിട്ടില്ല. '
+        'ആവശ്യം ₹${k.payout}, നിലവിലുള്ളത് ₹${k.balance}',
       );
       return;
     }
@@ -368,8 +424,6 @@ class _DetailsPageState extends State<DetailsPage> {
     String? selected;
 
     if (manual) {
-      selected = candidates.first;
-
       selected = await showDialog<String>(
         context: context,
         builder: (ctx) => StatefulBuilder(
@@ -378,10 +432,13 @@ class _DetailsPageState extends State<DetailsPage> {
             content: DropdownButton<String>(
               isExpanded: true,
               value: selected,
-              items: candidates.map((m) => DropdownMenuItem(
-                value: m,
-                child: Text(m),
-              )).toList(),
+              hint: const Text('അംഗത്തെ തിരഞ്ഞെടുക്കുക'),
+              items: candidates.map((m) {
+                return DropdownMenuItem(
+                  value: m,
+                  child: Text(m),
+                );
+              }).toList(),
               onChanged: (v) => update(() => selected = v),
             ),
             actions: [
@@ -398,12 +455,14 @@ class _DetailsPageState extends State<DetailsPage> {
         ),
       );
     } else {
-      selected = candidates[Random().nextInt(candidates.length)];
+      selected = candidates[
+        Random().nextInt(candidates.length)
+      ];
     }
 
     if (selected == null || !mounted) return;
 
-    final winner = selected;
+    final String winner = selected!;
 
     final confirm = await showDialog<bool>(
       context: context,
@@ -430,7 +489,7 @@ class _DetailsPageState extends State<DetailsPage> {
     if (confirm != true || !mounted) return;
 
     setState(() {
-      k.winners.add(winner!);
+      k.winners.add(winner);
       k.balance -= k.payout;
       k.history.add(
         '${months[selectedMonth]} - വിജയി: $winner | '
@@ -447,7 +506,8 @@ class _DetailsPageState extends State<DetailsPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('വിജയി! 🎉'),
         content: Text(
-          '${months[selectedMonth]}\n\n$winner\n\n'
+          '${months[selectedMonth]}\n\n'
+          '$winner\n\n'
           'നറുക്ക് തുക: ₹${k.payout}',
           style: const TextStyle(
             fontSize: 20,
@@ -537,7 +597,7 @@ class _DetailsPageState extends State<DetailsPage> {
           const Divider(height: 30),
 
           const Text(
-            'മാസത്തെ കണക്ക്',
+            'മാസത്തെ നറുക്കെടുപ്പ്',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -561,16 +621,15 @@ class _DetailsPageState extends State<DetailsPage> {
             },
           ),
 
-          Text('തിരഞ്ഞെടുത്ത മാസം: ${months[selectedMonth]}'),
-
-          const SizedBox(height: 10),
-
           const Text(
             'ഫണ്ട് ലഭ്യമാകുന്നതനുസരിച്ച് നറുക്കെടുപ്പ് നടത്താം.',
           ),
 
+          const SizedBox(height: 10),
+
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               ElevatedButton.icon(
                 onPressed: () => drawWinner(manual: false),
@@ -595,6 +654,9 @@ class _DetailsPageState extends State<DetailsPage> {
             ),
           ),
 
+          if (k.members.isEmpty)
+            const Text('അംഗങ്ങളെ ചേർത്തിട്ടില്ല'),
+
           ...k.members.map((m) => ListTile(
             leading: Icon(
               k.winners.contains(m)
@@ -606,7 +668,9 @@ class _DetailsPageState extends State<DetailsPage> {
             ),
             title: Text(m),
             subtitle: Text(
-              k.winners.contains(m) ? 'വിജയിച്ചു' : 'വിജയിച്ചിട്ടില്ല',
+              k.winners.contains(m)
+                  ? 'വിജയിച്ചു'
+                  : 'വിജയിച്ചിട്ടില്ല',
             ),
           )),
 
