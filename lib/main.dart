@@ -12,7 +12,7 @@ class KuriApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kuri Manager',
+      title: 'SKSSF KURI MANAGER',
       theme: ThemeData(
         colorSchemeSeed: Colors.green,
         useMaterial3: true,
@@ -29,7 +29,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kuri Manager'),
+        title: const Text('SKSSF KURI MANAGER'),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
       ),
